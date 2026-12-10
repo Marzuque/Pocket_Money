@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Pocket Money</string>
+    <string name="widget_description">Monthly net cashflow, money in, and money out.</string>
+</resources>
