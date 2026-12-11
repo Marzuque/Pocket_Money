@@ -28,6 +28,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -57,7 +59,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.pocketmoney.data.local.TransactionEntity
+import com.example.pocketmoney.parser.TransactionType
 import com.example.pocketmoney.ui.theme.LocalFinanceColors
+import java.math.BigDecimal
 import java.time.format.DateTimeFormatter
 
 private enum class TransactionFilter(val label: String) {
@@ -81,6 +85,7 @@ fun TransactionsScreen(
     onOpenAiSettings: () -> Unit,
     onAddManualTransaction: (amountInCents: Long, merchant: String?, type: String) -> Unit,
     onDeleteTransaction: (TransactionEntity) -> Unit,
+    onUpdateTransaction: (TransactionEntity) -> Unit,
     onSaveMonthCsv: () -> Unit,
     onShareMonthCsv: () -> Unit,
     onSaveAllCsv: () -> Unit,
@@ -90,6 +95,7 @@ fun TransactionsScreen(
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(TransactionFilter.ALL) }
     var selectedTransaction by remember { mutableStateOf<TransactionEntity?>(null) }
+    var transactionToEdit by remember { mutableStateOf<TransactionEntity?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showExportSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -251,6 +257,10 @@ fun TransactionsScreen(
         ) {
             TransactionDetailsSheetContent(
                 transaction = tx,
+                onEdit = {
+                    transactionToEdit = tx
+                    selectedTransaction = null
+                },
                 onDelete = {
                     onDeleteTransaction(tx)
                     selectedTransaction = null
@@ -260,8 +270,26 @@ fun TransactionsScreen(
         }
     }
 
+    transactionToEdit?.let { tx ->
+        TransactionEditorDialog(
+            transaction = tx,
+            onDismiss = { transactionToEdit = null },
+            onConfirm = { amountInCents, merchant, type ->
+                onUpdateTransaction(
+                    tx.copy(
+                        amountInCents = amountInCents,
+                        merchant = merchant,
+                        type = type
+                    )
+                )
+                transactionToEdit = null
+            }
+        )
+    }
+
     if (showAddDialog) {
-        AddManualTransactionDialog(
+        TransactionEditorDialog(
+            transaction = null,
             onDismiss = { showAddDialog = false },
             onConfirm = { amountInCents, merchant, type ->
                 onAddManualTransaction(amountInCents, merchant, type)
@@ -306,7 +334,7 @@ private fun TopHeaderRow(
     ) {
         Column {
             Text(
-                text = "PocketMoney",
+                text = "PoMo",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -789,6 +817,7 @@ private fun EmptyMonthCard(
 @Composable
 private fun TransactionDetailsSheetContent(
     transaction: TransactionEntity,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -834,6 +863,12 @@ private fun TransactionDetailsSheetContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             OutlinedButton(
+                onClick = onEdit,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Edit")
+            }
+            OutlinedButton(
                 onClick = onDelete,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -873,18 +908,30 @@ private fun DetailRow(label: String, value: String) {
 }
 
 @Composable
-private fun AddManualTransactionDialog(
+private fun TransactionEditorDialog(
+    transaction: TransactionEntity?,
     onDismiss: () -> Unit,
     onConfirm: (amountInCents: Long, merchant: String?, type: String) -> Unit
 ) {
-    var amountText by rememberSaveable { mutableStateOf("") }
-    var merchantText by rememberSaveable { mutableStateOf("") }
-    var selectedType by rememberSaveable { mutableStateOf("EXPENSE") }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var amountText by rememberSaveable(transaction?.id) {
+        mutableStateOf(
+            transaction?.amountInCents?.let { BigDecimal.valueOf(it, 2).toPlainString() } ?: ""
+        )
+    }
+    var merchantText by rememberSaveable(transaction?.id) {
+        mutableStateOf(transaction?.merchant.orEmpty())
+    }
+    var selectedType by rememberSaveable(transaction?.id) {
+        mutableStateOf(transaction?.type ?: "EXPENSE")
+    }
+    var errorMessage by rememberSaveable(transaction?.id) {
+        mutableStateOf<String?>(null)
+    }
+    var typeMenuExpanded by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add transaction") },
+        title = { Text(if (transaction == null) "Add transaction" else "Edit transaction") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -914,40 +961,62 @@ private fun AddManualTransactionDialog(
                     style = MaterialTheme.typography.titleSmall
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    SelectablePillButton(
-                        label = "Expense",
-                        selected = selectedType == "EXPENSE",
-                        onClick = { selectedType = "EXPENSE" },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SelectablePillButton(
-                        label = "Income",
-                        selected = selectedType == "INCOME",
-                        onClick = { selectedType = "INCOME" },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                if (transaction == null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SelectablePillButton(
+                            label = "Expense",
+                            selected = selectedType == "EXPENSE",
+                            onClick = { selectedType = "EXPENSE" },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SelectablePillButton(
+                            label = "Income",
+                            selected = selectedType == "INCOME",
+                            onClick = { selectedType = "INCOME" },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    SelectablePillButton(
-                        label = "Refund",
-                        selected = selectedType == "REFUND",
-                        onClick = { selectedType = "REFUND" },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SelectablePillButton(
-                        label = "Transfer",
-                        selected = selectedType == "TRANSFER",
-                        onClick = { selectedType = "TRANSFER" },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SelectablePillButton(
+                            label = "Refund",
+                            selected = selectedType == "REFUND",
+                            onClick = { selectedType = "REFUND" },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SelectablePillButton(
+                            label = "Transfer",
+                            selected = selectedType == "TRANSFER",
+                            onClick = { selectedType = "TRANSFER" },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
+                    Box {
+                        OutlinedButton(onClick = { typeMenuExpanded = true }) {
+                            Text(transactionDisplayName(selectedType))
+                        }
+                        DropdownMenu(
+                            expanded = typeMenuExpanded,
+                            onDismissRequest = { typeMenuExpanded = false }
+                        ) {
+                            TransactionType.entries.forEach { type ->
+                                DropdownMenuItem(
+                                    text = { Text(transactionDisplayName(type.name)) },
+                                    onClick = {
+                                        selectedType = type.name
+                                        typeMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
 
                 errorMessage?.let { msg ->
@@ -970,7 +1039,7 @@ private fun AddManualTransactionDialog(
                     onConfirm(cents, merchantText.trim().ifBlank { null }, selectedType)
                 }
             ) {
-                Text("Save")
+                Text(if (transaction == null) "Save" else "Save changes")
             }
         },
         dismissButton = {

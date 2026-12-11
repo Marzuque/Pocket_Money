@@ -1,5 +1,6 @@
 package com.example.pocketmoney.parser
 
+import com.example.pocketmoney.BuildConfig
 import com.example.pocketmoney.ai.GeminiConfigStore
 import com.example.pocketmoney.ai.GeminiParseResult
 import com.example.pocketmoney.ai.GeminiSettings
@@ -141,5 +142,33 @@ class NotificationProcessorTest {
 
         assertTrue(decision is NotificationDecision.SaveForReview)
         assertEquals(0, ai.calls)
+    }
+
+    @Test
+    fun ownAppNotification_isIgnored() {
+        val ai = FakeAiParser(GeminiParseResult.NotATransaction)
+        val decision = NotificationProcessor(ai).process(
+            sourcePackage = BuildConfig.APPLICATION_ID,
+            title = "PoMo",
+            text = "Transaction summary",
+            settings = settings()
+        )
+
+        assertEquals(NotificationDecision.Ignore, decision)
+        assertEquals(0, ai.calls)
+    }
+
+    @Test
+    fun bankOfAmericaIsHandledWhenOtherAppsAreNotMonitored() {
+        val ai = FakeAiParser(GeminiParseResult.NotATransaction)
+        val decision = NotificationProcessor(ai).process(
+            sourcePackage = "com.infonow.bofa",
+            title = "Bank of America",
+            text = "Account activity debit $32.10 at Trader Joes",
+            settings = settings(monitorAllApps = false)
+        )
+
+        assertEquals(NotificationDecision.Ignore, decision)
+        assertEquals(1, ai.calls)
     }
 }

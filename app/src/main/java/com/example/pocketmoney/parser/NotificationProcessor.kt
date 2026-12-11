@@ -1,5 +1,6 @@
 package com.example.pocketmoney.parser
 
+import com.example.pocketmoney.BuildConfig
 import com.example.pocketmoney.ai.GeminiParseResult
 import com.example.pocketmoney.ai.GeminiSettings
 import com.example.pocketmoney.ai.GeminiTransactionParser
@@ -109,14 +110,15 @@ class NotificationProcessor(
             "com.discoverfinancial.mobile",
             "com.konylabs.capitalone",
             "com.onedebit.chime",
-            "com.americanexpress.android.acctsvcs.us"
+            "com.americanexpress.android.acctsvcs.us",
+            "com.infonow.bofa"
         )
 
         private val ignoredSystemPackages = setOf(
             "android",
             "com.android.systemui",
             "com.android.settings",
-            "com.example.pocketmoney"
+            BuildConfig.APPLICATION_ID
         )
     }
 }

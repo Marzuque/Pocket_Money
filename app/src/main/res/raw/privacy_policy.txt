@@ -1,0 +1,27 @@
+PoMo Privacy Policy
+Last updated: December 10, 2026
+
+PoMo helps you track personal financial activity. It does not connect to bank accounts and does not operate a user account or developer-operated server.
+
+NOTIFICATION ACCESS
+If you grant Android notification access, Android provides PoMo with notifications posted on your device. PoMo examines the source app, title, text, and time to recognize financial activity. Supported bank and messaging apps are checked locally. Other apps are ignored unless you enable Monitor all apps.
+
+LOCAL DATA
+PoMo stores recognized transaction details (amount, currency, type, merchant or person when recognized, source app, and date/time) and may store sanitized details of unrecognized financial alerts for review. Number-like sequences and potential verification codes are redacted, but names or other identifying details may remain. This information is stored in PoMo's private database on your device. Automatic Android cloud backup and device transfer are disabled.
+
+You can delete transactions individually and dismiss or clear review alerts. Uninstalling PoMo removes its local app data. CSV or JSON files you export are saved or shared to the destination you choose; remove those copies separately.
+
+OPTIONAL GEMINI AI
+Gemini is off by default. To use it, enable the feature and confirm the disclosure in settings. PoMo sends the source app and sanitized notification title/body directly from your device to Google's Gemini API when local parsing cannot recognize an alert or when you request AI parsing. The parser test sends sample text when you tap its test button. Sanitization may not remove all personal information. Requests use the Google AI Studio API key you provide, which PoMo encrypts with Android Keystore on your device. Google handles requests under its applicable terms and policies. PoMo does not operate an intermediary server.
+
+INFORMATION NOT COLLECTED
+PoMo has no sign-in, advertising, or developer-operated analytics service in this version. Without Gemini enabled (or an explicit Gemini parser test), notification and transaction information stays on your device and is not sent to PoMo's publisher.
+
+YOUR CHOICES
+Notification access can be revoked in Android settings. You can turn off Gemini or Monitor all apps in PoMo settings, remove your API key by clearing it and saving, and use PoMo without notification access by entering transactions manually.
+
+CHILDREN'S PRIVACY
+PoMo is not designed for children under 13 and does not knowingly collect personal information from children.
+
+CONTACT
+For privacy questions, contact the developer using the support email listed on the PoMo Google Play page.

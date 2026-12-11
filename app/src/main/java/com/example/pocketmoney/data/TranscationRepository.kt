@@ -39,6 +39,12 @@ class TransactionRepository(
         transactionDao.delete(transaction)
     }
 
+    suspend fun update(
+        transaction: TransactionEntity
+    ) {
+        transactionDao.update(transaction)
+    }
+
     suspend fun deleteAll() {
         transactionDao.deleteAll()
     }

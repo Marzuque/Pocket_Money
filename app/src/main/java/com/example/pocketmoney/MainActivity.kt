@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onAddManualTransaction = viewModel::addManualTransaction,
                             onDeleteTransaction = viewModel::deleteTransaction,
+                            onUpdateTransaction = viewModel::updateTransaction,
                             onSaveMonthCsv = {
                                 uiScope.launch {
                                     pendingExportPayload = viewModel.buildMonthCsv()
@@ -302,13 +303,15 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         onSave = { apiKey, model, geminiEnabled, monitorAllApps ->
-                            viewModel.saveGeminiSettings(
+                            val saved = viewModel.saveGeminiSettings(
                                 apiKey = apiKey,
                                 model = model,
                                 geminiEnabled = geminiEnabled,
                                 monitorAllApps = monitorAllApps
                             )
-                            showAiSettingsDialog = false
+                            if (saved) {
+                                showAiSettingsDialog = false
+                            }
                         },
                         onDismiss = {
                             viewModel.clearGeminiTestStatus()
@@ -403,16 +406,16 @@ private fun NotificationAccessDialog(
     AlertDialog(
         onDismissRequest = onNotNow,
         title = {
-            Text("Enable transaction tracking")
+            Text("Notification access")
         },
         text = {
             Text(
-                "PocketMoney needs notification access to detect financial alerts from your bank, payment, and messaging apps."
+                "Android will let PoMo read notification titles, text, source apps, and times. PoMo uses this to recognize financial alerts and stores matched transactions or unmatched financial alerts on this device. Other apps are ignored unless you enable Monitor all apps. Gemini is off by default; if you enable it, sanitized alert text and its source app are sent to Google for classification."
             )
         },
         confirmButton = {
             Button(onClick = onEnable) {
-                Text("Open settings")
+                Text("Continue to settings")
             }
         },
         dismissButton = {

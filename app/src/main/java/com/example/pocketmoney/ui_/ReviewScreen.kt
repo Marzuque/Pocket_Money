@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,11 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.pocketmoney.R
 import com.example.pocketmoney.ai.GeminiConfigStore
 import com.example.pocketmoney.ai.GeminiSettings
 import com.example.pocketmoney.data.local.UnrecognizedNotificationEntity
@@ -565,11 +568,19 @@ fun AiSettingsDialog(
     onDismiss: () -> Unit
 ) {
     val financeColors = LocalFinanceColors.current
-    var apiKey by rememberSaveable { mutableStateOf(initialSettings.apiKey) }
-    var showApiKey by rememberSaveable { mutableStateOf(false) }
+    var apiKey by remember { mutableStateOf(initialSettings.apiKey) }
+    var showApiKey by remember { mutableStateOf(false) }
     var selectedModel by rememberSaveable { mutableStateOf(initialSettings.model) }
     var geminiEnabled by rememberSaveable { mutableStateOf(initialSettings.geminiEnabled) }
     var monitorAllApps by rememberSaveable { mutableStateOf(initialSettings.monitorAllApps) }
+    var showGeminiConsent by rememberSaveable { mutableStateOf(false) }
+    var showPrivacyPolicy by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val privacyPolicy = remember(context) {
+        context.resources.openRawResource(R.raw.privacy_policy)
+            .bufferedReader()
+            .use { it.readText() }
+    }
     var sampleNotificationText by rememberSaveable {
         mutableStateOf("Zelle: You sent $45.00 to Alex Rivera from checking.")
     }
@@ -583,10 +594,22 @@ fun AiSettingsDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Uses Google AI Studio's free tier to classify unfamiliar bank, Zelle, Venmo, Cash App, and SMS alerts. Card numbers & OTP codes are stripped on-device first.",
+                    text = "Gemini is optional and off by default. When enabled, PoMo sends the source app and sanitized notification title/body to Google when local rules cannot parse an alert or when you request AI parsing. Number-like sequences and potential verification codes are redacted on-device, but names or other identifying details may remain. Test parser sends the sample text you provide to Google. Use your own API key; Google handles API requests under its terms.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                TextButton(onClick = { showPrivacyPolicy = true }) {
+                    Text("Privacy policy")
+                }
+
+                initialSettings.keyStorageError?.let { error ->
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
 
                 OutlinedTextField(
                     value = apiKey,
@@ -651,7 +674,13 @@ fun AiSettingsDialog(
                     }
                     Switch(
                         checked = geminiEnabled,
-                        onCheckedChange = { geminiEnabled = it }
+                        onCheckedChange = { enabled ->
+                            if (enabled) {
+                                showGeminiConsent = true
+                            } else {
+                                geminiEnabled = false
+                            }
+                        }
                     )
                 }
 
@@ -667,7 +696,7 @@ fun AiSettingsDialog(
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Smart-filter any bank, Venmo, or SMS app",
+                            text = "Off by default; opt in to check other apps",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -766,4 +795,55 @@ fun AiSettingsDialog(
             }
         }
     )
+
+    if (showGeminiConsent) {
+        AlertDialog(
+            onDismissRequest = { showGeminiConsent = false },
+            title = { Text("Enable Gemini parsing?") },
+            text = {
+                Text(
+                    "When enabled, PoMo sends the source app and sanitized notification title/body to Google for classification. Redaction may not remove names or all identifying details. This uses your Google AI Studio API key. You can turn Gemini off at any time."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        geminiEnabled = true
+                        showGeminiConsent = false
+                    }
+                ) {
+                    Text("Enable Gemini")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGeminiConsent = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showPrivacyPolicy) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyPolicy = false },
+            title = { Text("PoMo Privacy Policy") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 440.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                    text = privacyPolicy,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrivacyPolicy = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
 }
