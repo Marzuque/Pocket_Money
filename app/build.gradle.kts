@@ -1,21 +1,40 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
 
-val localProperties = Properties().apply {
-    val localPropertiesFile = rootProject.file("local.properties")
-    if (localPropertiesFile.exists()) {
-        localPropertiesFile.inputStream().use(::load)
-    }
+val uploadKeystorePath = providers.environmentVariable("POMO_UPLOAD_KEYSTORE").orNull
+val uploadStorePassword = providers.environmentVariable("POMO_UPLOAD_STORE_PASSWORD").orNull
+val uploadKeyAlias = providers.environmentVariable("POMO_UPLOAD_KEY_ALIAS").orNull
+val uploadKeyPassword = providers.environmentVariable("POMO_UPLOAD_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(
+    uploadKeystorePath,
+    uploadStorePassword,
+    uploadKeyAlias,
+    uploadKeyPassword
+).all { !it.isNullOrBlank() }
+val releaseBuildRequested = gradle.startParameter.taskNames.any {
+    it.substringAfterLast(':') in setOf(
+        "bundleRelease",
+        "assembleRelease",
+        "assemble",
+        "build"
+    )
 }
 
-val geminiApiKey = (localProperties.getProperty("GEMINI_API_KEY") ?: "")
-    .replace("\\", "\\\\")
-    .replace("\"", "\\\"")
+if (releaseBuildRequested) {
+    if (!hasReleaseSigning) {
+        throw GradleException(
+            "Release signing is not configured. Set POMO_UPLOAD_KEYSTORE, " +
+                "POMO_UPLOAD_STORE_PASSWORD, POMO_UPLOAD_KEY_ALIAS, and " +
+                "POMO_UPLOAD_KEY_PASSWORD in your secure build environment."
+        )
+    }
+    if (!rootProject.file(uploadKeystorePath!!).isFile) {
+        throw GradleException("The configured POMO_UPLOAD_KEYSTORE file does not exist.")
+    }
+}
 
 android {
     namespace = "com.example.pocketmoney"
@@ -26,18 +45,31 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.pocketmoney"
+        applicationId = "com.marzuque.pomo"
         minSdk = 28
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(uploadKeystorePath!!)
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                 enable = false
             }

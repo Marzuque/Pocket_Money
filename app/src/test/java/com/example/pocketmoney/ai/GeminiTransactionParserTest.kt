@@ -229,6 +229,22 @@ class GeminiTransactionParserTest {
     }
 
     @Test
+    fun parse_whenGeminiIsDisabledDoesNotSendRequest() {
+        val transport = FakeTransport { _, _ ->
+            error("Disabled Gemini must not make a request")
+        }
+        val result = GeminiTransactionParser(transport).parse(
+            sourcePackage = "com.infonow.bofa",
+            title = "Account alert",
+            text = "Purchase $12.00",
+            settings = settings(enabled = false)
+        )
+
+        assertTrue(result is GeminiParseResult.NeedsReview)
+        assertEquals(0, transport.callCount)
+    }
+
+    @Test
     fun parse_zelleReceivedMapsToIncome() {
         val transport = FakeTransport { _, _ ->
             GeminiHttpResponse(

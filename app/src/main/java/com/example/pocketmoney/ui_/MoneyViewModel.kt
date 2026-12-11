@@ -100,8 +100,8 @@ class MoneyViewModel(
         geminiConfigStore?.load() ?: GeminiSettings(
             apiKey = "",
             model = GeminiConfigStore.DEFAULT_MODEL,
-            geminiEnabled = true,
-            monitorAllApps = true
+            geminiEnabled = false,
+            monitorAllApps = false
         )
     )
     val geminiSettings: StateFlow<GeminiSettings> = _geminiSettings.asStateFlow()
@@ -170,20 +170,29 @@ class MoneyViewModel(
         model: String,
         geminiEnabled: Boolean,
         monitorAllApps: Boolean
-    ) {
-        geminiConfigStore?.save(
+    ): Boolean {
+        val saveError = geminiConfigStore?.save(
             apiKey = apiKey,
             model = model,
             geminiEnabled = geminiEnabled,
             monitorAllApps = monitorAllApps
         )
+        if (saveError != null) {
+            _geminiTestStatus.value = saveError
+            return false
+        }
         _geminiSettings.value = geminiConfigStore?.load() ?: GeminiSettings(
             apiKey = apiKey.trim(),
             model = model,
             geminiEnabled = geminiEnabled,
             monitorAllApps = monitorAllApps
         )
+        _geminiSettings.value.keyStorageError?.let { error ->
+            _geminiTestStatus.value = error
+            return false
+        }
         _geminiTestStatus.value = null
+        return true
     }
 
     fun clearGeminiTestStatus() {
@@ -468,6 +477,15 @@ class MoneyViewModel(
     ) {
         viewModelScope.launch {
             repository.delete(transaction)
+            onDataChanged()
+        }
+    }
+
+    fun updateTransaction(
+        transaction: TransactionEntity
+    ) {
+        viewModelScope.launch {
+            repository.update(transaction)
             onDataChanged()
         }
     }

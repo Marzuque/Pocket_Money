@@ -32,7 +32,6 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "pocket_money_database"
                 )
-                    .fallbackToDestructiveMigration(true)
                     .build()
 
                 INSTANCE = instance

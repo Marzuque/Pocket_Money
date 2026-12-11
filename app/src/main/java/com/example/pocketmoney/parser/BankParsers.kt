@@ -420,6 +420,7 @@ object BankParsers {
             ?.groupValues
             ?.getOrNull(1)
             ?.trim()
+            ?.replaceFirst(Regex("""^zelle\s+""", RegexOption.IGNORE_CASE), "")
 
         if (!sender.isNullOrBlank()) {
             return sender

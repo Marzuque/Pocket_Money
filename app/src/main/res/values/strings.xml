@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Pocket Money</string>
+    <string name="app_name">PoMo</string>
     <string name="widget_description">Monthly net cashflow, money in, and money out.</string>
 </resources>

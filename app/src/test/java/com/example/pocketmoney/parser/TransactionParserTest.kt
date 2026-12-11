@@ -205,7 +205,7 @@ class TransactionParserTest {
         assertNotNull(result)
         assertEquals(7525L, result?.amountInCents)
         assertEquals(TransactionType.INCOME, result?.type)
-        assertEquals("Clara with Zelle", result?.merchant)
+        assertEquals("Clara", result?.merchant)
     }
     @Test
     fun zelleSent_isExpense() {

@@ -100,7 +100,7 @@ private fun PocketMoneyWidgetContent(
             verticalAlignment = Alignment.Vertical.CenterVertically
         ) {
             Text(
-                text = "PocketMoney • $monthLabel",
+                text = "PoMo • $monthLabel",
                 style = TextStyle(
                     color = ColorProvider(mutedText),
                     fontSize = 12.sp,

@@ -103,6 +103,7 @@ internal fun transactionDisplayName(type: String): String {
         "ATM_WITHDRAWAL" -> "ATM withdrawal"
         "FEE" -> "Bank fee"
         "DECLINED" -> "Declined"
+        "UNKNOWN" -> "Unknown"
         else -> "Transaction"
     }
 }
